@@ -1,0 +1,24 @@
+meta {
+  name: Vérifier la modification
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/sleep-logs/{{idNuit}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("La modification est enregistrée et la nuit d’automne dure neuf heures", function () {
+    const nuit = res.getBody();
+    expect(nuit.quality).to.equal(9);
+    expect(nuit.notes).to.equal(null);
+    expect(nuit.duree_minutes).to.equal(540);
+  });
+}

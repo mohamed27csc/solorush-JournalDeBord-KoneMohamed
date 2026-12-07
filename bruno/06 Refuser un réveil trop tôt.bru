@@ -1,0 +1,23 @@
+meta {
+  name: Refuser un réveil trop tôt
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/sleep-logs/{{idNuit}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "bedtime": "2026-10-24T23:30",
+    "wakeup_time": "2026-10-24T06:30",
+    "quality": 7
+  }
+}
+
+assert {
+  res.status: eq 400
+}

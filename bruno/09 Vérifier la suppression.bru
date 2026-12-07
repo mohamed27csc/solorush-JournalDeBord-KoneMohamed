@@ -1,0 +1,15 @@
+meta {
+  name: Vérifier la suppression
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/sleep-logs/{{idNuit}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}

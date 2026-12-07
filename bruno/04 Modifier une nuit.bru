@@ -1,0 +1,23 @@
+meta {
+  name: Modifier une nuit
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/sleep-logs/{{idNuit}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "bedtime": "2026-10-24T23:30",
+    "wakeup_time": "2026-10-25T07:30",
+    "quality": 9
+  }
+}
+
+assert {
+  res.status: eq 200
+}

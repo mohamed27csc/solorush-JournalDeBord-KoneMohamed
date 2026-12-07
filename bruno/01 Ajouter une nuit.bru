@@ -1,0 +1,30 @@
+meta {
+  name: Ajouter une nuit
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/sleep-logs
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "bedtime": "2026-03-28T23:30",
+    "wakeup_time": "2026-03-29T07:30",
+    "quality": 8,
+    "notes": "Essai Bruno"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setVar("idNuit", res.getBody().id);
+  }
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Afficher l’historique
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/sleep-logs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("La nuit créée apparaît dans l’historique", function () {
+    const ids = res.getBody().map(nuit => nuit.id);
+    expect(ids).to.include(Number(bru.getVar("idNuit")));
+  });
+}

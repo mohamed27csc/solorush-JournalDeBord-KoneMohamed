@@ -1,0 +1,21 @@
+meta {
+  name: Refuser une nuit incomplète
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/sleep-logs
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "quality": 8
+  }
+}
+
+assert {
+  res.status: eq 400
+}

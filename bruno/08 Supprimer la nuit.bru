@@ -1,0 +1,15 @@
+meta {
+  name: Supprimer la nuit
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/sleep-logs/{{idNuit}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 204
+}

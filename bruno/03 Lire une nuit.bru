@@ -1,0 +1,25 @@
+meta {
+  name: Lire une nuit
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/sleep-logs/{{idNuit}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Le passage à l’heure d’été donne sept heures de sommeil", function () {
+    const nuit = res.getBody();
+    expect(nuit.bedtime).to.equal("2026-03-28 23:30:00");
+    expect(nuit.wakeup_time).to.equal("2026-03-29 07:30:00");
+    expect(nuit.duree_minutes).to.equal(420);
+    expect(nuit.quality).to.equal(8);
+  });
+}
