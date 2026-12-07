@@ -1,3 +1,2 @@
-body { background: white; color: black; }
-body, input, textarea, button { font-family: Arial, sans-serif; }
+body { background: white; color: black; font-family: Arial, sans-serif; }
 li p { white-space: pre-wrap; overflow-wrap: anywhere; }

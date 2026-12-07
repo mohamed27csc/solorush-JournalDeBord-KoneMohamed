@@ -10,13 +10,19 @@ app.use(cors({ origin: ["http://127.0.0.1:5173", "http://localhost:5173"] }));
 app.use(express.json());
 
 function lireDate(valeur: unknown) {
-  const format = /^[1-9]\d{3}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/;
-  if (typeof valeur !== "string" || !format.test(valeur)) return null;
-  const date = new Date(valeur.replace(" ", "T"));
-  // JavaScript décale un 31 avril ou une heure sautée en mars.
-  if (date.getDate() !== Number(valeur.slice(8, 10)) || date.getHours() !== Number(valeur.slice(11, 13))) {
-    return null;
+  if (typeof valeur !== "string" || (valeur.length !== 16 && valeur.length !== 19)) return null;
+  if (valeur[4] !== "-" || valeur[7] !== "-" || (valeur[10] !== "T" && valeur[10] !== " ")
+    || valeur[13] !== ":" || (valeur.length === 19 && valeur[16] !== ":")) return null;
+  const morceaux = [
+    valeur.slice(0, 4), valeur.slice(5, 7), valeur.slice(8, 10),
+    valeur.slice(11, 13), valeur.slice(14, 16), valeur.slice(17, 19) || "00"
+  ];
+  for (let i = 0; i < morceaux.length; i++) {
+    const morceau = morceaux[i];
+    if (!morceau || morceau.length !== (i === 0 ? 4 : 2) || Number.isNaN(Number(morceau))) return null;
   }
+  const date = new Date(valeur.replace(" ", "T"));
+  if (date.getDate() !== Number(morceaux[2]) || date.getHours() !== Number(morceaux[3])) return null;
   return date;
 }
 
@@ -47,7 +53,8 @@ function avecDuree(nuit: RowDataPacket) {
 }
 
 app.param("id", (req, res, next, id) => {
-  if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) {
+  const nombre = Number(id);
+  if (!Number.isInteger(nombre) || nombre < 1 || nombre > 2147483647) {
     return res.status(400).json({ message: "Identifiant de nuit invalide." });
   }
   next();
