@@ -57,72 +57,52 @@ app.get("/", (req, res) => {
   res.json({ message: "Bienvenue sur l'API SoloRush !" });
 });
 
-app.get("/sleep-logs", async (req, res, next) => {
-  try {
-    const [nuits] = await database.query<RowDataPacket[]>(
-      "SELECT * FROM sleep_logs ORDER BY bedtime DESC, id DESC"
-    );
-    res.json(nuits.map(avecDuree));
-  } catch (error) {
-    next(error);
-  }
+app.get("/sleep-logs", async (req, res) => {
+  const [nuits] = await database.query<RowDataPacket[]>(
+    "SELECT * FROM sleep_logs ORDER BY bedtime DESC, id DESC"
+  );
+  res.json(nuits.map(avecDuree));
 });
 
-app.get("/sleep-logs/:id", async (req, res, next) => {
-  try {
-    const [nuits] = await database.execute<RowDataPacket[]>(
-      "SELECT * FROM sleep_logs WHERE id = ?", [req.params.id]
-    );
-    if (!nuits[0]) {
-      return res.status(404).json({ message: "Nuit introuvable." });
-    }
-    res.json(avecDuree(nuits[0]));
-  } catch (error) {
-    next(error);
+app.get("/sleep-logs/:id", async (req, res) => {
+  const [nuits] = await database.execute<RowDataPacket[]>(
+    "SELECT * FROM sleep_logs WHERE id = ?", [req.params.id]
+  );
+  if (!nuits[0]) {
+    return res.status(404).json({ message: "Nuit introuvable." });
   }
+  res.json(avecDuree(nuits[0]));
 });
 
-app.post("/sleep-logs", verifierNuit, async (req, res, next) => {
+app.post("/sleep-logs", verifierNuit, async (req, res) => {
   const { bedtime, wakeup_time, quality, notes } = req.body;
-  try {
-    const [resultat] = await database.execute<ResultSetHeader>(
-      "INSERT INTO sleep_logs (bedtime, wakeup_time, quality, notes) VALUES (?, ?, ?, ?)",
-      [bedtime, wakeup_time, quality, notes ?? null]
-    );
-    res.status(201).json({ id: resultat.insertId });
-  } catch (error) {
-    next(error);
-  }
+  const [resultat] = await database.execute<ResultSetHeader>(
+    "INSERT INTO sleep_logs (bedtime, wakeup_time, quality, notes) VALUES (?, ?, ?, ?)",
+    [bedtime, wakeup_time, quality, notes ?? null]
+  );
+  res.status(201).json({ id: resultat.insertId });
 });
 
-app.put("/sleep-logs/:id", verifierNuit, async (req, res, next) => {
+app.put("/sleep-logs/:id", verifierNuit, async (req, res) => {
   const { bedtime, wakeup_time, quality, notes } = req.body;
-  try {
-    const [resultat] = await database.execute<ResultSetHeader>(
-      "UPDATE sleep_logs SET bedtime = ?, wakeup_time = ?, quality = ?, notes = ? WHERE id = ?",
-      [bedtime, wakeup_time, quality, notes ?? null, req.params.id]
-    );
-    if (resultat.affectedRows === 0) {
-      return res.status(404).json({ message: "Nuit introuvable." });
-    }
-    res.json({ message: "Nuit modifiée." });
-  } catch (error) {
-    next(error);
+  const [resultat] = await database.execute<ResultSetHeader>(
+    "UPDATE sleep_logs SET bedtime = ?, wakeup_time = ?, quality = ?, notes = ? WHERE id = ?",
+    [bedtime, wakeup_time, quality, notes ?? null, req.params.id]
+  );
+  if (resultat.affectedRows === 0) {
+    return res.status(404).json({ message: "Nuit introuvable." });
   }
+  res.json({ message: "Nuit modifiée." });
 });
 
-app.delete("/sleep-logs/:id", async (req, res, next) => {
-  try {
-    const [resultat] = await database.execute<ResultSetHeader>(
-      "DELETE FROM sleep_logs WHERE id = ?", [req.params.id]
-    );
-    if (resultat.affectedRows === 0) {
-      return res.status(404).json({ message: "Nuit introuvable." });
-    }
-    res.status(204).end();
-  } catch (error) {
-    next(error);
+app.delete("/sleep-logs/:id", async (req, res) => {
+  const [resultat] = await database.execute<ResultSetHeader>(
+    "DELETE FROM sleep_logs WHERE id = ?", [req.params.id]
+  );
+  if (resultat.affectedRows === 0) {
+    return res.status(404).json({ message: "Nuit introuvable." });
   }
+  res.status(204).end();
 });
 
 app.use((error: Error & { status?: number }, req: Request, res: Response, _next: NextFunction) => {
