@@ -22,11 +22,7 @@ function afficherDateHeure(valeur: string) {
 
 function App() {
   const [nuits, setNuits] = useState<Nuit[]>([])
-  const [coucher, setCoucher] = useState('')
-  const [reveil, setReveil] = useState('')
-  const [qualite, setQualite] = useState('')
-  const [commentaire, setCommentaire] = useState('')
-  const [idModifie, setIdModifie] = useState<number | null>(null)
+  const [edition, setEdition] = useState<Nuit | null>(null)
   const [etatHistorique, setEtatHistorique] = useState('chargement')
   const [enCours, setEnCours] = useState(false)
   const [message, setMessage] = useState('')
@@ -48,77 +44,59 @@ function App() {
     chargerNuits()
   }, [])
 
-  function viderFormulaire() {
-    setIdModifie(null)
-    setCoucher('')
-    setReveil('')
-    setQualite('')
-    setCommentaire('')
+  function choisirNuit(nuit: Nuit | null) {
+    document.querySelector('form')?.reset()
+    setEdition(nuit)
     setMessage('')
   }
 
-  function modifier(nuit: Nuit) {
-    setIdModifie(nuit.id)
-    setCoucher(nuit.bedtime.replace(' ', 'T'))
-    setReveil(nuit.wakeup_time.replace(' ', 'T'))
-    setQualite(String(nuit.quality ?? ''))
-    setCommentaire(nuit.notes ?? '')
+  async function envoyer(url: string, options: RequestInit, confirmation: string) {
+    setEnCours(true)
     setMessage('')
-    document.getElementById('coucher')?.focus()
+    try {
+      const reponse = await fetch(url, options)
+      if (!reponse.ok) {
+        const erreur = await reponse.json()
+        setMessage(erreur.message)
+        return false
+      }
+      setMessage(confirmation)
+      await chargerNuits()
+      return true
+    } catch {
+      setMessage('Impossible de joindre le serveur.')
+      return false
+    } finally {
+      setEnCours(false)
+    }
   }
 
   async function enregistrer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setEnCours(true)
-    setMessage('')
-    try {
-      // Le même formulaire sert à ajouter une nuit ou à modifier celle choisie.
-      let url = '/sleep-logs'
-      let methode = 'POST'
-      if (idModifie !== null) {
-        url += '/' + idModifie
-        methode = 'PUT'
-      }
-      const reponse = await fetch(url, {
-        method: methode,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          bedtime: coucher, wakeup_time: reveil, quality: Number(qualite), notes: commentaire,
-        }),
-      })
-      if (!reponse.ok) {
-        const erreur = await reponse.json()
-        setMessage(erreur.message)
-        return
-      }
-      viderFormulaire()
-      setMessage(idModifie === null ? 'Nuit ajoutée.' : 'Nuit modifiée.')
-      await chargerNuits()
-    } catch {
-      setMessage('Impossible de joindre le serveur. Vérifie que l’API est démarrée.')
-    } finally {
-      setEnCours(false)
+    const formulaire = event.currentTarget
+    const champs = new FormData(formulaire)
+    const nuit = {
+      bedtime: champs.get('coucher'),
+      wakeup_time: champs.get('reveil'),
+      quality: Number(champs.get('qualite')),
+      notes: champs.get('commentaire'),
+    }
+    const url = edition ? '/sleep-logs/' + edition.id : '/sleep-logs'
+    const ok = await envoyer(url, {
+      method: edition ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(nuit),
+    }, edition ? 'Nuit modifiée.' : 'Nuit ajoutée.')
+    if (ok) {
+      formulaire.reset()
+      setEdition(null)
     }
   }
 
   async function supprimer(id: number) {
     if (!window.confirm('Supprimer cette nuit du journal ?')) return
-    setEnCours(true)
-    try {
-      const reponse = await fetch('/sleep-logs/' + id, { method: 'DELETE' })
-      if (!reponse.ok) {
-        const erreur = await reponse.json()
-        setMessage(erreur.message)
-        return
-      }
-      if (idModifie === id) viderFormulaire()
-      setMessage('Nuit supprimée.')
-      await chargerNuits()
-    } catch {
-      setMessage('Impossible de joindre le serveur.')
-    } finally {
-      setEnCours(false)
-    }
+    const ok = await envoyer('/sleep-logs/' + id, { method: 'DELETE' }, 'Nuit supprimée.')
+    if (ok && edition?.id === id) setEdition(null)
   }
 
   let totalMinutes = 0
@@ -134,29 +112,30 @@ function App() {
     <main>
       <h1>Suivi du sommeil</h1>
       <p>Dates et heures de Paris.</p>
-      <form onSubmit={enregistrer}>
+      {/* Changer de nuit recrée le formulaire avec les valeurs de cette nuit. */}
+      <form key={edition?.id ?? 'ajout'} onSubmit={enregistrer}>
         <p>
           <label htmlFor="coucher">Coucher</label><br />
-          <input id="coucher" type="datetime-local" step="1" required disabled={enCours}
-            value={coucher} onChange={event => setCoucher(event.target.value)} />
+          <input id="coucher" name="coucher" type="datetime-local" step="1" required disabled={enCours}
+            autoFocus={edition !== null} defaultValue={edition?.bedtime.replace(' ', 'T')} />
         </p>
         <p>
           <label htmlFor="reveil">Réveil</label><br />
-          <input id="reveil" type="datetime-local" step="1" required disabled={enCours}
-            value={reveil} onChange={event => setReveil(event.target.value)} />
+          <input id="reveil" name="reveil" type="datetime-local" step="1" required disabled={enCours}
+            defaultValue={edition?.wakeup_time.replace(' ', 'T')} />
         </p>
         <p>
           <label htmlFor="qualite">Qualité du sommeil (de 1 à 10)</label><br />
-          <input id="qualite" type="number" min="1" max="10" required disabled={enCours}
-            value={qualite} onChange={event => setQualite(event.target.value)} />
+          <input id="qualite" name="qualite" type="number" min="1" max="10" required disabled={enCours}
+            defaultValue={edition?.quality ?? ''} />
         </p>
         <p>
           <label htmlFor="commentaire">Commentaire (facultatif)</label><br />
-          <textarea id="commentaire" rows={3} disabled={enCours}
-            value={commentaire} onChange={event => setCommentaire(event.target.value)} />
+          <textarea id="commentaire" name="commentaire" rows={3} disabled={enCours}
+            defaultValue={edition?.notes ?? ''} />
         </p>
-        <button type="submit" disabled={enCours}>{idModifie === null ? 'Ajouter' : 'Enregistrer'}</button>{' '}
-        {idModifie !== null && <button type="button" disabled={enCours} onClick={viderFormulaire}>Annuler</button>}
+        <button type="submit" disabled={enCours}>{edition ? 'Enregistrer' : 'Ajouter'}</button>{' '}
+        {edition && <button type="button" disabled={enCours} onClick={() => choisirNuit(null)}>Annuler</button>}
       </form>
       <p role="status">{message}</p>
 
@@ -178,7 +157,7 @@ function App() {
             Qualité : {nuit.quality === null ? 'Non renseignée' : nuit.quality + '/10'}
             {nuit.notes && <p>Commentaire : {nuit.notes}</p>}
             <div>
-              <button disabled={enCours} onClick={() => modifier(nuit)}>Modifier</button>{' '}
+              <button disabled={enCours} onClick={() => choisirNuit(nuit)}>Modifier</button>{' '}
               <button disabled={enCours} onClick={() => supprimer(nuit.id)}>Supprimer</button>
             </div>
           </li>

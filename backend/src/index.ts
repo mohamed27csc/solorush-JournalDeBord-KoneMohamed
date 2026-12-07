@@ -9,34 +9,32 @@ const port = Number(process.env.API_PORT || 3000);
 app.use(cors({ origin: ["http://127.0.0.1:5173", "http://localhost:5173"] }));
 app.use(express.json());
 
-// Le formulaire envoie une date et une heure locales, par exemple 2026-04-15T23:30.
-function dateValide(valeur: unknown) {
-  if (typeof valeur !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/.test(valeur)) {
-    return false;
-  }
+function lireDate(valeur: unknown) {
+  const format = /^[1-9]\d{3}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/;
+  if (typeof valeur !== "string" || !format.test(valeur)) return null;
   const date = new Date(valeur.replace(" ", "T"));
-  // JavaScript décale certaines dates impossibles (31 avril, heure sautée en mars).
-  return date.getDate() === Number(valeur.slice(8, 10))
-    && date.getHours() === Number(valeur.slice(11, 13));
+  // JavaScript décale un 31 avril ou une heure sautée en mars.
+  if (date.getDate() !== Number(valeur.slice(8, 10)) || date.getHours() !== Number(valeur.slice(11, 13))) {
+    return null;
+  }
+  return date;
 }
 
 function verifierNuit(req: Request, res: Response, next: NextFunction) {
   const { bedtime, wakeup_time, quality, notes } = req.body || {};
-  if (!dateValide(bedtime) || !dateValide(wakeup_time)) {
-    res.status(400).json({ message: "Indique deux dates et heures valides en heure de Paris." });
-    return;
+  const coucher = lireDate(bedtime);
+  const reveil = lireDate(wakeup_time);
+  if (!coucher || !reveil) {
+    return res.status(400).json({ message: "Indique deux dates et heures valides en heure de Paris." });
   }
-  if (new Date(wakeup_time.replace(" ", "T")) <= new Date(bedtime.replace(" ", "T"))) {
-    res.status(400).json({ message: "Le réveil doit être après le coucher." });
-    return;
+  if (reveil <= coucher) {
+    return res.status(400).json({ message: "Le réveil doit être après le coucher." });
   }
   if (!Number.isInteger(quality) || quality < 1 || quality > 10) {
-    res.status(400).json({ message: "La qualité doit être un nombre entier entre 1 et 10." });
-    return;
+    return res.status(400).json({ message: "La qualité doit être un nombre entier entre 1 et 10." });
   }
   if (notes != null && (typeof notes !== "string" || Buffer.byteLength(notes) > 65535)) {
-    res.status(400).json({ message: "Le commentaire doit être un texte qui tient dans le champ MySQL." });
-    return;
+    return res.status(400).json({ message: "Le commentaire doit être un texte qui tient dans le champ MySQL." });
   }
   next();
 }
@@ -50,8 +48,7 @@ function avecDuree(nuit: RowDataPacket) {
 
 app.param("id", (req, res, next, id) => {
   if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) {
-    res.status(400).json({ message: "Identifiant de nuit invalide." });
-    return;
+    return res.status(400).json({ message: "Identifiant de nuit invalide." });
   }
   next();
 });
@@ -77,8 +74,7 @@ app.get("/sleep-logs/:id", async (req, res, next) => {
       "SELECT * FROM sleep_logs WHERE id = ?", [req.params.id]
     );
     if (!nuits[0]) {
-      res.status(404).json({ message: "Nuit introuvable." });
-      return;
+      return res.status(404).json({ message: "Nuit introuvable." });
     }
     res.json(avecDuree(nuits[0]));
   } catch (error) {
@@ -107,8 +103,7 @@ app.put("/sleep-logs/:id", verifierNuit, async (req, res, next) => {
       [bedtime, wakeup_time, quality, notes ?? null, req.params.id]
     );
     if (resultat.affectedRows === 0) {
-      res.status(404).json({ message: "Nuit introuvable." });
-      return;
+      return res.status(404).json({ message: "Nuit introuvable." });
     }
     res.json({ message: "Nuit modifiée." });
   } catch (error) {
@@ -122,8 +117,7 @@ app.delete("/sleep-logs/:id", async (req, res, next) => {
       "DELETE FROM sleep_logs WHERE id = ?", [req.params.id]
     );
     if (resultat.affectedRows === 0) {
-      res.status(404).json({ message: "Nuit introuvable." });
-      return;
+      return res.status(404).json({ message: "Nuit introuvable." });
     }
     res.status(204).end();
   } catch (error) {
@@ -133,8 +127,7 @@ app.delete("/sleep-logs/:id", async (req, res, next) => {
 
 app.use((error: Error & { status?: number }, req: Request, res: Response, _next: NextFunction) => {
   if (error.status === 400 || error.status === 413) {
-    res.status(error.status).json({ message: "Le contenu de la requête est invalide ou trop long." });
-    return;
+    return res.status(error.status).json({ message: "Le contenu de la requête est invalide ou trop long." });
   }
   console.error(error.message);
   res.status(500).json({ message: "Impossible de consulter ou d’enregistrer les nuits." });

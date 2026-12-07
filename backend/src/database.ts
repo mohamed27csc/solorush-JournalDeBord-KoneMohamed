@@ -1,7 +1,5 @@
 import mysql from "mysql2/promise";
-import { config } from "dotenv";
-
-config();
+import "dotenv/config";
 
 // Les heures déjà enregistrées dans la table sont des heures de Paris.
 process.env.TZ = "Europe/Paris";
