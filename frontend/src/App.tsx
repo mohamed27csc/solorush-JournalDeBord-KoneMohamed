@@ -20,7 +20,7 @@ function afficherDateHeure(valeur: string) {
   return jour + '/' + mois + '/' + annee + ' à ' + valeur.slice(11, 16)
 }
 
-function App() {
+export default function App() {
   const [nuits, setNuits] = useState<Nuit[]>([])
   const [edition, setEdition] = useState<Nuit | null>(null)
   const [etatHistorique, setEtatHistorique] = useState('chargement')
@@ -112,28 +112,23 @@ function App() {
     <main>
       <h1>Suivi du sommeil</h1>
       <p>Dates et heures de Paris.</p>
-      {/* Changer de nuit recrée le formulaire avec les valeurs de cette nuit. */}
       <form key={edition?.id ?? 'ajout'} onSubmit={enregistrer}>
-        <p>
-          <label htmlFor="coucher">Coucher</label><br />
-          <input id="coucher" name="coucher" type="datetime-local" step="1" required disabled={enCours}
+        <label>Coucher<br />
+          <input name="coucher" type="datetime-local" step="1" required disabled={enCours}
             autoFocus={edition !== null} defaultValue={edition?.bedtime.replace(' ', 'T')} />
-        </p>
-        <p>
-          <label htmlFor="reveil">Réveil</label><br />
-          <input id="reveil" name="reveil" type="datetime-local" step="1" required disabled={enCours}
+        </label><br />
+        <label>Réveil<br />
+          <input name="reveil" type="datetime-local" step="1" required disabled={enCours}
             defaultValue={edition?.wakeup_time.replace(' ', 'T')} />
-        </p>
-        <p>
-          <label htmlFor="qualite">Qualité du sommeil (de 1 à 10)</label><br />
-          <input id="qualite" name="qualite" type="number" min="1" max="10" required disabled={enCours}
+        </label><br />
+        <label>Qualité du sommeil (de 1 à 10)<br />
+          <input name="qualite" type="number" min="1" max="10" required disabled={enCours}
             defaultValue={edition?.quality ?? ''} />
-        </p>
-        <p>
-          <label htmlFor="commentaire">Commentaire (facultatif)</label><br />
-          <textarea id="commentaire" name="commentaire" rows={3} disabled={enCours}
+        </label><br />
+        <label>Commentaire (facultatif)<br />
+          <textarea name="commentaire" rows={3} disabled={enCours}
             defaultValue={edition?.notes ?? ''} />
-        </p>
+        </label><br />
         <button type="submit" disabled={enCours}>{edition ? 'Enregistrer' : 'Ajouter'}</button>{' '}
         {edition && <button type="button" disabled={enCours} onClick={() => choisirNuit(null)}>Annuler</button>}
       </form>
@@ -154,17 +149,13 @@ function App() {
             Coucher : {afficherDateHeure(nuit.bedtime)}<br />
             Réveil : {afficherDateHeure(nuit.wakeup_time)}<br />
             Durée : {afficherDuree(nuit.duree_minutes)}<br />
-            Qualité : {nuit.quality === null ? 'Non renseignée' : nuit.quality + '/10'}
+            Qualité : {nuit.quality === null ? 'Non renseignée' : nuit.quality + '/10'}<br />
             {nuit.notes && <p>Commentaire : {nuit.notes}</p>}
-            <div>
-              <button disabled={enCours} onClick={() => choisirNuit(nuit)}>Modifier</button>{' '}
-              <button disabled={enCours} onClick={() => supprimer(nuit.id)}>Supprimer</button>
-            </div>
+            <button disabled={enCours} onClick={() => choisirNuit(nuit)}>Modifier</button>{' '}
+            <button disabled={enCours} onClick={() => supprimer(nuit.id)}>Supprimer</button>
           </li>
         ))}
       </ul>
     </main>
   )
 }
-
-export default App
