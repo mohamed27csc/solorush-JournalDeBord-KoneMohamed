@@ -1,8 +1,5 @@
-function App() {
-  return (
-    <>
-    </>
-  )
-}
+import { createRoot } from 'react-dom/client'
+import App from './App'
+import './style.css'
 
-export default App
+createRoot(document.getElementById('root')!).render(<App />)
