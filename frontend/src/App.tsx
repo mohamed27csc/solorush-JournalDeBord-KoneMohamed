@@ -132,37 +132,35 @@ function App() {
 
   return (
     <main>
-      <h1>Mon journal de sommeil</h1>
+      <h1>Suivi du sommeil</h1>
+      <p>Dates et heures de Paris.</p>
       <form onSubmit={enregistrer}>
-        <fieldset disabled={enCours}>
-          <legend>{idModifie === null ? 'Ajouter une nuit' : 'Modifier la nuit'}</legend>
-          <p>Dates et heures de Paris.</p>
-
-          <label htmlFor="coucher">Coucher</label>
-          <input id="coucher" type="datetime-local" step="1" required
+        <p>
+          <label htmlFor="coucher">Coucher</label><br />
+          <input id="coucher" type="datetime-local" step="1" required disabled={enCours}
             value={coucher} onChange={event => setCoucher(event.target.value)} />
-
-          <label htmlFor="reveil">Réveil</label>
-          <input id="reveil" type="datetime-local" step="1" required
+        </p>
+        <p>
+          <label htmlFor="reveil">Réveil</label><br />
+          <input id="reveil" type="datetime-local" step="1" required disabled={enCours}
             value={reveil} onChange={event => setReveil(event.target.value)} />
-
-          <label htmlFor="qualite">Qualité du sommeil (de 1 à 10)</label>
-          <input id="qualite" type="number" min="1" max="10" required
+        </p>
+        <p>
+          <label htmlFor="qualite">Qualité du sommeil (de 1 à 10)</label><br />
+          <input id="qualite" type="number" min="1" max="10" required disabled={enCours}
             value={qualite} onChange={event => setQualite(event.target.value)} />
-
-          <label htmlFor="commentaire">Commentaire (facultatif)</label>
-          <textarea id="commentaire" rows={3}
+        </p>
+        <p>
+          <label htmlFor="commentaire">Commentaire (facultatif)</label><br />
+          <textarea id="commentaire" rows={3} disabled={enCours}
             value={commentaire} onChange={event => setCommentaire(event.target.value)} />
-
-          <p>
-            <button type="submit">{idModifie === null ? 'Ajouter la nuit' : 'Enregistrer les modifications'}</button>
-            {idModifie !== null && <button type="button" onClick={viderFormulaire}>Annuler</button>}
-          </p>
-        </fieldset>
+        </p>
+        <button type="submit" disabled={enCours}>{idModifie === null ? 'Ajouter' : 'Enregistrer'}</button>{' '}
+        {idModifie !== null && <button type="button" disabled={enCours} onClick={viderFormulaire}>Annuler</button>}
       </form>
       <p role="status">{message}</p>
 
-      <h2 id="historique">Historique des nuits</h2>
+      <h2>Historique des nuits</h2>
       <p>Nuits enregistrées : {etatHistorique === 'prêt' ? nuits.length : '—'}</p>
       <p>Durée moyenne : {moyenne}</p>
       {etatHistorique === 'chargement' && <p>Chargement des nuits…</p>}
@@ -171,37 +169,21 @@ function App() {
       )}
       {etatHistorique === 'prêt' && nuits.length === 0 && <p>Aucune nuit enregistrée.</p>}
 
-      {nuits.length > 0 && (
-        <div className="historique">
-          <table aria-labelledby="historique">
-            <thead>
-              <tr>
-                <th>Coucher</th>
-                <th>Réveil</th>
-                <th>Durée</th>
-                <th>Qualité</th>
-                <th>Commentaire</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {nuits.map(nuit => (
-                <tr key={nuit.id}>
-                  <td>{afficherDateHeure(nuit.bedtime)}</td>
-                  <td>{afficherDateHeure(nuit.wakeup_time)}</td>
-                  <td>{afficherDuree(nuit.duree_minutes)}</td>
-                  <td>{nuit.quality === null ? 'Non renseignée' : nuit.quality + '/10'}</td>
-                  <td>{nuit.notes}</td>
-                  <td>
-                    <button disabled={enCours} onClick={() => modifier(nuit)}>Modifier</button>{' '}
-                    <button disabled={enCours} onClick={() => supprimer(nuit.id)}>Supprimer</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ul>
+        {nuits.map(nuit => (
+          <li key={nuit.id}>
+            Coucher : {afficherDateHeure(nuit.bedtime)}<br />
+            Réveil : {afficherDateHeure(nuit.wakeup_time)}<br />
+            Durée : {afficherDuree(nuit.duree_minutes)}<br />
+            Qualité : {nuit.quality === null ? 'Non renseignée' : nuit.quality + '/10'}
+            {nuit.notes && <p>Commentaire : {nuit.notes}</p>}
+            <div>
+              <button disabled={enCours} onClick={() => modifier(nuit)}>Modifier</button>{' '}
+              <button disabled={enCours} onClick={() => supprimer(nuit.id)}>Supprimer</button>
+            </div>
+          </li>
+        ))}
+      </ul>
     </main>
   )
 }
